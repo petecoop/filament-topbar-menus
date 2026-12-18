@@ -1,0 +1,59 @@
+{
+  "name": "petecoop/filament-hover-menus",
+  "description": "Hover menus for Filament top navigation items that keep their own link.",
+  "type": "library",
+  "license": "MIT",
+  "keywords": [
+    "filament",
+    "laravel",
+    "navigation",
+    "topbar"
+  ],
+  "authors": [
+    {
+      "name": "Pete Cooper",
+      "email": "pete@petecoop.co.uk"
+    }
+  ],
+  "require": {
+    "php": "^8.3",
+    "filament/filament": "^5.0",
+    "illuminate/support": "^12.0|^13.0"
+  },
+  "require-dev": {
+    "orchestra/testbench": "^11.0",
+    "pestphp/pest": "^5.0",
+    "pestphp/pest-plugin-laravel": "^5.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Petecoop\\FilamentHoverMenus\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Petecoop\\FilamentHoverMenus\\Tests\\": "tests/"
+    }
+  },
+  "extra": {
+    "laravel": {
+      "providers": [
+        "Petecoop\\FilamentHoverMenus\\HoverMenusServiceProvider"
+      ]
+    }
+  },
+  "config": {
+    "allow-plugins": {
+      "pestphp/pest-plugin": true
+    },
+    "sort-packages": true
+  },
+  "scripts": {
+    "test": "pest",
+    "lint": "mago lint",
+    "format": [
+      "mago fmt",
+      "bladefmt resources/views"
+    ]
+  }
+}

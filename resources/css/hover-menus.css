@@ -1,0 +1,28 @@
+/* A sidebar group heading linked to its group URL hovers like Filament's sidebar items, and the link covers the whole heading. */
+.fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link) {
+    position: relative;
+    border-radius: 0.5rem;
+    transition: background-color 75ms;
+}
+
+.fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link):hover,
+.fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link:focus-visible) {
+    background-color: var(--gray-100);
+}
+
+.dark .fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link):hover,
+.dark .fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link:focus-visible) {
+    background-color: rgb(255 255 255 / 0.05);
+}
+
+.fi-hover-menus-sidebar-link {
+    display: block;
+    outline: none;
+}
+
+.fi-hover-menus-sidebar-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
