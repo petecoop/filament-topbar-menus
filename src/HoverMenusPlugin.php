@@ -9,6 +9,8 @@ use Filament\Contracts\Plugin;
 use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\HtmlString;
 use UnitEnum;
 
@@ -18,6 +20,11 @@ class HoverMenusPlugin implements Plugin
 
     /** @var array<string, GroupLink> */
     protected array $groupLinks = [];
+
+    /** @var array<int, array{group: UnitEnum, link: GroupLink}> */
+    protected array $enumGroupLinks = [];
+
+    private static ?string $styles = null;
 
     public static function make(): static
     {
@@ -33,9 +40,13 @@ class HoverMenusPlugin implements Plugin
     {
         $panel->renderHook(
             PanelsRenderHook::STYLES_AFTER,
-            static fn (): HtmlString => new HtmlString(
-                '<style>'.file_get_contents(__DIR__.'/../resources/css/hover-menus.css').'</style>',
-            ),
+            static function (): HtmlString {
+                self::$styles ??= (string) file_get_contents(__DIR__.'/../resources/css/hover-menus.css');
+                $nonce = Vite::cspNonce();
+                $nonceAttribute = filled($nonce) ? ' nonce="'.e($nonce).'"' : '';
+
+                return new HtmlString('<style'.$nonceAttribute.'>'.self::$styles.'</style>');
+            },
         );
     }
 
@@ -47,28 +58,66 @@ class HoverMenusPlugin implements Plugin
      * group URL or beneath it. Filament places groups after ungrouped items; pass a sort to place
      * the group among ungrouped items by their navigation sort instead.
      *
-     * @param  string|Closure(): string  $url
+     * @param  string|Closure(): ?string  $url
      * @param  (Closure(): bool)|null  $activeWhen
+     * @param  bool|Closure(): bool  $openUrlInNewTab
      */
     public function groupUrl(
         string|UnitEnum $group,
         string|Closure $url,
         ?Closure $activeWhen = null,
         ?int $sort = null,
+        bool|Closure $openUrlInNewTab = false,
     ): static {
-        $this->groupLinks[GroupLink::key($group)] = new GroupLink($url, $activeWhen, $sort);
+        $link = new GroupLink($url, $activeWhen, $sort, $openUrlInNewTab);
+
+        if ($group instanceof UnitEnum) {
+            $this->enumGroupLinks[spl_object_id($group)] = ['group' => $group, 'link' => $link];
+
+            return $this;
+        }
+
+        $this->groupLinks[GroupLink::key($group)] = $link;
 
         return $this;
     }
 
-    public function getGroupUrl(NavigationGroup $group): ?string
+    public function getGroupLink(NavigationGroup|string|UnitEnum|Htmlable|null $group): ?GroupLink
     {
-        return $this->groupLink($group)?->url();
+        $target = $group instanceof NavigationGroup ? $group->getLabel() : $group;
+
+        if (blank($target)) {
+            return null;
+        }
+
+        if ($target instanceof UnitEnum) {
+            return $this->enumGroupLinks[spl_object_id($target)]['link'] ?? null;
+        }
+
+        $key = GroupLink::key($target);
+        $link = $this->groupLinks[$key] ?? null;
+
+        if ($link !== null) {
+            return $link;
+        }
+
+        foreach ($this->enumGroupLinks as $entry) {
+            if (GroupLink::key($entry['group']) === $key) {
+                return $entry['link'];
+            }
+        }
+
+        return null;
+    }
+
+    public function getGroupUrl(NavigationGroup|string|UnitEnum|Htmlable|null $group): ?string
+    {
+        return $this->getGroupLink($group)?->url();
     }
 
     public function isGroupActive(NavigationGroup $group): bool
     {
-        return $group->isActive() || ($this->groupLink($group)?->isActive() ?? false);
+        return $group->isActive() || ($this->getGroupLink($group)?->isActive() ?? false);
     }
 
     /**
@@ -79,7 +128,7 @@ class HoverMenusPlugin implements Plugin
     {
         return NavigationArranger::arrange(
             $navigation,
-            fn (NavigationGroup $group): ?int => $this->groupLink($group)?->sort,
+            fn (NavigationGroup $group): ?int => $this->getGroupLink($group)?->sort,
         );
     }
 
@@ -90,17 +139,12 @@ class HoverMenusPlugin implements Plugin
     {
         $panel = filament()->getCurrentOrDefaultPanel();
 
-        if (! $panel->hasPlugin(self::ID)) {
+        if ($panel === null || ! $panel->hasPlugin(self::ID)) {
             return null;
         }
 
         $plugin = $panel->getPlugin(self::ID);
 
         return $plugin instanceof self ? $plugin : null;
-    }
-
-    private function groupLink(NavigationGroup $group): ?GroupLink
-    {
-        return $this->groupLinks[GroupLink::key($group->getLabel())] ?? null;
     }
 }

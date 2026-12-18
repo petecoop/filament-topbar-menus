@@ -6,10 +6,13 @@ namespace Petecoop\FilamentHoverMenus\Concerns;
 
 use Filament\Navigation\NavigationItem;
 use Petecoop\FilamentHoverMenus\HoverMenuSection;
+use UnitEnum;
 
 /**
- * Places a resource's or page's navigation items in a hover menu section. Set the section with a
- * `protected static ?string $hoverMenuSection` property, or override `getHoverMenuSection()`.
+ * Places a resource's or page's navigation items in a hover menu section or starts a divider
+ * above them. Set the section with `protected static string|UnitEnum|null $hoverMenuSection` (or
+ * override `getHoverMenuSection()`), and add an untitled divider with
+ * `protected static bool $hoverMenuDivider = true` (or override `hasHoverMenuDivider()`).
  */
 trait InHoverMenuSection
 {
@@ -19,16 +22,22 @@ trait InHoverMenuSection
     public static function getNavigationItems(): array
     {
         return array_map(
-            static fn (NavigationItem $item): NavigationItem => HoverMenuSection::apply(
-                $item,
-                static::getHoverMenuSection(),
-            ),
+            static function (NavigationItem $item): NavigationItem {
+                $item = HoverMenuSection::apply($item, static::getHoverMenuSection());
+
+                return HoverMenuSection::divider($item, static::hasHoverMenuDivider());
+            },
             parent::getNavigationItems(),
         );
     }
 
-    public static function getHoverMenuSection(): ?string
+    public static function getHoverMenuSection(): string|UnitEnum|null
     {
         return property_exists(static::class, 'hoverMenuSection') ? static::$hoverMenuSection : null;
+    }
+
+    public static function hasHoverMenuDivider(): bool
+    {
+        return property_exists(static::class, 'hoverMenuDivider') ? (bool) static::$hoverMenuDivider : false;
     }
 }

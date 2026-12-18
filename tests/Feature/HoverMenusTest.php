@@ -10,9 +10,14 @@ use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\HtmlString;
 use Livewire\Livewire;
+use Petecoop\FilamentHoverMenus\GroupLink;
 use Petecoop\FilamentHoverMenus\HoverMenuSection;
 use Petecoop\FilamentHoverMenus\HoverMenusPlugin;
+use Petecoop\FilamentHoverMenus\NavigationArranger;
+use Petecoop\FilamentHoverMenus\SidebarGroupLink;
 use Petecoop\FilamentHoverMenus\Tests\Fixtures\CustomerGroup;
 use Petecoop\FilamentHoverMenus\ViewPatcher;
 
@@ -84,10 +89,16 @@ it('adds a link to the group URL at the top of the menu for devices without a fi
     $menu = substr($html, offset: (int) strpos($html, needle: 'role="menu"'));
 
     expect($html)
-        ->toContain("window.matchMedia('(pointer: fine)')", 'x-on:click.capture=')
+        ->toContain(
+            "window.matchMedia('(pointer: fine)')",
+            'x-on:pointerdown.capture=',
+            'x-on:click.capture=',
+            'x-on:keydown.arrow-down=',
+            'x-on:filament-hover-menus-opened.window=',
+        )
         ->and($menu)
         ->toMatch(
-            '/^[^>]*>\s*<div[^>]*x-show="!\s*hasFinePointer"[^>]*>.*?<a\s+href="\/quotes".*?Quotes/s',
+            '/^[^>]*>\s*<div[^>]*x-show="usesTouchInteraction\(\)"[^>]*>.*?<a\s+href="\/quotes".*?Quotes/s',
         );
 });
 
@@ -213,15 +224,13 @@ it('splits the hover menu into titled sections', function () {
     expect($text($lists[1]))
         ->toBe('New quote')
         ->and($lists[2])
-        ->toContain('fi-dropdown-header')
-        ->and($text($lists[2]))
-        ->toBe('Tools Product search Price list')
-        ->and($lists[3])
-        ->toContain('fi-dropdown-header', 'Reports &amp; exports')
-        ->not
-        ->toContain('&amp;amp;')
-        ->and($text($lists[3]))
-        ->toStartWith('Reports & exports Quote Exports Page');
+        ->toContain('fi-dropdown-header', 'fi-hover-menus-section-header')
+        ->not->toContain('style="padding:', 'data-hover-menu-section=')->and($text($lists[2]))->toBe(
+            'Tools Product search Price list',
+        )->and($lists[3])->toContain('fi-dropdown-header', 'Reports &amp; exports')
+        ->not->toContain('&amp;amp;')->and($text($lists[3]))->toStartWith('Reports & exports Quote Exports Page')->and(
+            $menu,
+        )->toContain('aria-labelledby="fi-hover-menu-quotes-');
 });
 
 it('groups items into lists by section and gives items with child items their own list', function () {
@@ -296,5 +305,175 @@ function sidebar_groups(string $html): array
 
 it('adds the sidebar heading styles to panels using the plugin', function () {
     expect(FilamentView::renderHook(PanelsRenderHook::STYLES_AFTER)->toHtml())
-        ->toContain('<style>', '.fi-hover-menus-sidebar-link');
+        ->toContain('<style>', '.fi-hover-menus-sidebar-link', '.fi-hover-menus-section-header');
+});
+
+it('includes the Vite CSP nonce on injected styles when configured', function () {
+    Vite::useCspNonce('test-nonce');
+
+    try {
+        expect(FilamentView::renderHook(PanelsRenderHook::STYLES_AFTER)->toHtml())
+            ->toContain('<style nonce="test-nonce">');
+    } finally {
+        Vite::useCspNonce(null);
+    }
+});
+
+it('splits items with untitled dividers without repeating section headers', function () {
+    $lists = HoverMenuSection::lists([
+        NavigationItem::make('One'),
+        NavigationItem::make('Two')->hoverMenuDivider(),
+        NavigationItem::make('Three')->hoverMenuSection('Tools'),
+        NavigationItem::make('Four')->hoverMenuSection('Tools')->hoverMenuDivider(),
+        NavigationItem::make('Five')->hoverMenuSection('Tools')->hoverMenuDivider(false),
+        NavigationItem::make('Six')
+            ->hoverMenuSection(static fn (): string => 'Dynamic')
+            ->hoverMenuDivider(
+                static fn (): bool => true,
+            ),
+        NavigationItem::make('Seven')->hoverMenuSection(CustomerGroup::Customers),
+    ]);
+
+    expect(array_map(
+        static fn (array $list): array => [
+            $list['title'],
+            array_map(static fn (NavigationItem $item): string => (string) $item->getLabel(), $list['items']),
+        ],
+        $lists,
+    ))->toBe([
+        [null, ['One']],
+        [null, ['Two']],
+        ['Tools', ['Three']],
+        [null, ['Four', 'Five']],
+        ['Dynamic', ['Six']],
+        ['Our customers', ['Seven']],
+    ]);
+});
+
+it('sorts groups even when there are no ungrouped navigation items', function () {
+    $groups = [
+        's:8:"Settings";' => NavigationGroup::make('Settings'),
+        's:6:"Quotes";' => NavigationGroup::make('Quotes'),
+        's:5:"Users";' => NavigationGroup::make('Users'),
+    ];
+
+    $arranged = NavigationArranger::arrange(
+        $groups,
+        static fn (NavigationGroup $group): ?int => match ($group->getLabel()) {
+            'Users' => -10,
+            'Quotes' => 0,
+            default => null,
+        },
+    );
+
+    expect(array_map(static fn (NavigationGroup $group): ?string => $group->getLabel(), $arranged))
+        ->toBe(['Users', 'Quotes', 'Settings']);
+});
+
+it('redirects the panel home without requiring auth when the panel has no login', function () {
+    $this
+        ->get('/group-first')
+        ->assertRedirect('/quotes');
+});
+
+it('falls back to a click dropdown when a group URL closure returns null or blank', function () {
+    $plugin = HoverMenusPlugin::make()
+        ->groupUrl('Conditional', static fn (): ?string => null)
+        ->groupUrl('Blank', static fn (): string => '');
+
+    expect($plugin->getGroupUrl(NavigationGroup::make('Conditional')))
+        ->toBeNull()
+        ->and($plugin->getGroupUrl(NavigationGroup::make('Blank')))
+        ->toBeNull();
+});
+
+it('does not mark an external group URL active for a matching local path', function () {
+    current_path('/quotes');
+
+    $external = new GroupLink('https://docs.example.com/quotes');
+    $sameHost = new GroupLink('http://localhost/quotes');
+
+    expect($external->isActive())
+        ->toBeFalse()
+        ->and($sameHost->isActive())
+        ->toBeTrue();
+});
+
+it('supports opening group links in a new tab in the topbar and sidebar', function () {
+    $plugin = HoverMenusPlugin::current();
+    $plugin?->groupUrl('Quotes', '/quotes', sort: 0, openUrlInNewTab: true);
+
+    $topbar = topbar_items(Livewire::test(Topbar::class)->html())['Quotes'];
+    $sidebar = sidebar_groups(Livewire::test(Sidebar::class)->html())['Quotes'];
+
+    expect($topbar)
+        ->toContain('href="/quotes"', 'target="_blank"')
+        ->and($sidebar)
+        ->toContain('href="/quotes"', 'target="_blank"');
+});
+
+it('resolves sidebar group links for Htmlable labels and marks active sidebar headings', function () {
+    current_path('/quotes/42');
+
+    expect(SidebarGroupLink::url(new HtmlString('Quotes')))
+        ->toBe('/quotes')
+        ->and(SidebarGroupLink::isActive(new HtmlString('Quotes')))
+        ->toBeTrue();
+
+    $quotes = sidebar_groups(Livewire::test(Sidebar::class)->html())['Quotes'];
+
+    expect($quotes)
+        ->toContain('fi-active', 'aria-current="page"', 'toggleCollapsedGroup(label)');
+});
+
+it('applies sections and dividers from the InHoverMenuSection trait', function () {
+    $page = new class extends \Filament\Pages\Page {
+        use \Petecoop\FilamentHoverMenus\Concerns\InHoverMenuSection;
+
+        protected static ?string $navigationLabel = 'Archive';
+
+        protected static ?string $hoverMenuSection = 'Tools';
+
+        protected static bool $hoverMenuDivider = true;
+
+        public static function getNavigationUrl(): string
+        {
+            return '/archive';
+        }
+
+        public static function getRouteName(?\Filament\Panel $panel = null): string
+        {
+            return 'archive';
+        }
+    };
+
+    $items = $page::getNavigationItems();
+
+    expect($items)
+        ->toHaveCount(1)
+        ->and(HoverMenuSection::of($items[0]))
+        ->toBe('Tools')
+        ->and(HoverMenuSection::hasDivider($items[0]))
+        ->toBeTrue();
+});
+
+it('resolves enum group labels dynamically when the locale changes at runtime', function () {
+    $previousLocale = app()->getLocale();
+    app()->setLocale('en');
+
+    try {
+        $plugin = HoverMenusPlugin::make()->groupUrl(
+            \Petecoop\FilamentHoverMenus\Tests\Fixtures\TranslatedGroup::Accounts,
+            '/accounts',
+        );
+
+        app()->setLocale('fr');
+
+        expect($plugin->getGroupUrl('Comptes'))
+            ->toBe('/accounts')
+            ->and($plugin->getGroupUrl('Accounts'))
+            ->toBeNull();
+    } finally {
+        app()->setLocale($previousLocale);
+    }
 });

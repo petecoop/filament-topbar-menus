@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Petecoop\FilamentHoverMenus;
 
-use Filament\Navigation\NavigationGroup;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**
- * Resolves the URL of a sidebar group from its label. Filament's sidebar group component only
- * receives the label, and group links are registered by label.
+ * Resolves a sidebar group's link details from its label. Filament's sidebar group component only
+ * receives the label, and group links are matched by label.
  */
 final class SidebarGroupLink
 {
@@ -19,6 +18,24 @@ final class SidebarGroupLink
             return null;
         }
 
-        return HoverMenusPlugin::current()?->getGroupUrl(NavigationGroup::make($label));
+        return HoverMenusPlugin::current()?->getGroupLink($label)?->url();
+    }
+
+    public static function isActive(string|Htmlable|null $label): bool
+    {
+        if (blank($label)) {
+            return false;
+        }
+
+        return HoverMenusPlugin::current()?->getGroupLink($label)?->isActive() ?? false;
+    }
+
+    public static function shouldOpenInNewTab(string|Htmlable|null $label): bool
+    {
+        if (blank($label)) {
+            return false;
+        }
+
+        return HoverMenusPlugin::current()?->getGroupLink($label)?->shouldOpenInNewTab() ?? false;
     }
 }

@@ -27,7 +27,7 @@ public function panel(Panel $panel): Panel
 }
 ```
 
-Clear compiled views after installing or upgrading Filament, so the topbar is recompiled:
+Clear compiled views after installing, upgrading Filament, or uninstalling the package, so the topbar and sidebar are recompiled:
 
 ```bash
 php artisan view:clear
@@ -35,7 +35,7 @@ php artisan view:clear
 
 ## Usage
 
-Put pages and resources in the group as usual with `$navigationGroup`. A group can be a string or an enum, and `groupUrl()` accepts either.
+Put pages and resources in the group as usual with `$navigationGroup`. A group can be a string or an enum, and `groupUrl()` accepts either. Return `null` from a URL closure to fall back to Filament's default click dropdown (for example, based on permissions), or pass `openUrlInNewTab: true` to open the group link in a new tab.
 
 ```php
 protected static string|UnitEnum|null $navigationGroup = 'Users';
@@ -61,7 +61,7 @@ $panel->navigationItems([
 ]);
 ```
 
-When the group URL already points to a resource, you can hide that resource from the navigation so it isn't listed twice:
+When the group URL already points to a resource, you can hide that resource from the navigation so it isn't listed twice (as long as at least one other item in the group remains visible—Filament hides groups that have no visible items):
 
 ```php
 public static function shouldRegisterNavigation(): bool
@@ -72,13 +72,14 @@ public static function shouldRegisterNavigation(): bool
 
 - Clicking the group follows its URL.
 - Hovering shows its visible items.
-- With the keyboard, Enter follows the link and the down arrow opens the menu.
-- Groups without a URL keep Filament's own click dropdown.
-- Without a fine pointer (`(pointer: fine)`), such as on a tablet, tapping the group opens the menu instead, and the menu starts with a link to the group URL.
+- With the keyboard, `Enter` follows the link and `ArrowDown` opens the menu.
+- Roving menu focus with `ArrowUp`/`ArrowDown`, `Tab` close, and `Escape` focus return use Filament's menu dropdown behavior (Filament 5.12.7+).
+- Groups without a URL (or whose URL closure returns `null`) keep Filament's own click dropdown.
+- Without a fine pointer (`(pointer: fine)`), such as on a tablet, or on a touch tap on hybrid devices, tapping the group opens the menu instead, and the menu starts with a link to the group URL.
 
-### Sections
+### Sections and dividers
 
-Split a group's menu into sections, each with a title and a divider above it. Items without a section come first, untitled.
+Split a group's menu into sections, each with a title and a divider above it. Items without a section come first, untitled. `hoverMenuSection()` accepts a string, an enum, or a closure.
 
 ```php
 NavigationItem::make('Product search')
@@ -86,7 +87,15 @@ NavigationItem::make('Product search')
     ->hoverMenuSection('Tools');
 ```
 
-Resources and pages use the `InHoverMenuSection` trait and a `$hoverMenuSection` property:
+To add an untitled divider above an item without starting a titled section, call `hoverMenuDivider()`:
+
+```php
+NavigationItem::make('Archived quotes')
+    ->group('Quotes')
+    ->hoverMenuDivider();
+```
+
+Resources and pages use the `InHoverMenuSection` trait with `$hoverMenuSection` and/or `$hoverMenuDivider`:
 
 ```php
 use Petecoop\FilamentHoverMenus\Concerns\InHoverMenuSection;
@@ -97,21 +106,24 @@ class PriceList extends Page
 
     protected static string|UnitEnum|null $navigationGroup = 'Quotes';
 
-    protected static ?string $hoverMenuSection = 'Tools';
+    protected static string|UnitEnum|null $hoverMenuSection = 'Tools';
+
+    // Optional: add a divider above this item without starting a new titled section
+    protected static bool $hoverMenuDivider = false;
 }
 ```
 
-Sections follow the items' navigation sort, so give items in the same section adjacent sorts. A section starts a new list whenever it changes, and an item with child items gets a list of its own, as in Filament's group dropdowns. The sidebar ignores sections.
+Sections and dividers follow the items' navigation sort, so give items in the same section adjacent sorts. A section starts a new list whenever it changes, a divider starts a new list above that item, and an item with child items gets a list of its own, as in Filament's group dropdowns. The sidebar ignores sections and dividers.
 
-`hoverMenuSection()` is a macro, so static analysis such as PHPStan may report it as an unknown method. The section is stored in the item's extra attributes as `data-hover-menu-section`, so it also appears on the item's links.
+`hoverMenuSection()` and `hoverMenuDivider()` are macros, so static analysis such as PHPStan may report them as unknown methods. You can call `HoverMenuSection::apply($item, 'Tools')` and `HoverMenuSection::divider($item)` directly instead. Both store metadata in the item's extra attributes (stripped when rendering topbar menu links), so if you call `->extraAttributes(...)` afterward, pass `merge: true` to preserve them.
 
 ### Sidebar
 
-On small screens, top navigation uses Filament's sidebar. There, a group with a URL has its heading linked to the URL and can't be collapsed, so its items always show. This also applies to panels that use the sidebar for navigation.
+On small screens, top navigation uses Filament's sidebar. There, a group with a URL has its heading linked to the URL (with active state when on or beneath that URL) and stays expanded rather than collapsing. This also applies to panels that use the sidebar for navigation.
 
 ### Active state
 
-A group is active when one of its items is active, or when the current URL is the group URL or beneath it (`/users` and `/users/5`, but not `/users-archive`). Pass `activeWhen` to decide yourself:
+A group is active when one of its items is active, or when the current URL is on the same host and at the group URL or beneath it (`/users` and `/users/5`, but not `/users-archive`). Pass `activeWhen` to decide yourself (useful if a group points to the panel root URL):
 
 ```php
 HoverMenusPlugin::make()
@@ -124,14 +136,14 @@ HoverMenusPlugin::make()
 
 ### Position
 
-Filament places every group after the ungrouped items. Pass `sort` to place the group among the ungrouped items by their navigation sort instead. An item with the same sort comes first.
+Filament places every group after the ungrouped items. Pass `sort` to place the group among the ungrouped items by their navigation sort instead (or ahead of unsorted groups when there are no ungrouped items). An item with the same sort comes first.
 
 ```php
 HoverMenusPlugin::make()
     ->groupUrl('Users', fn (): string => UserResource::getUrl(), sort: -100);
 ```
 
-Filament sends the panel's home URL to the first navigation item. When a group comes first, the panel home goes to the group URL instead.
+Filament sends the panel's home URL to the first navigation item. When a group with a URL comes first, the panel home goes to the group URL instead.
 
 ## How it works
 
@@ -141,4 +153,5 @@ If a Filament release changes that markup so it no longer matches, the topbar st
 
 ## Current constraints
 
-- Hover menus are for top navigation. In the sidebar, groups with a URL get a linked heading instead.
+- Hover menus are for top navigation. In the sidebar, groups with a URL get a linked heading instead (note that when `sidebarCollapsibleOnDesktop()` is collapsed to icons, Filament's icon dropdown header is not linked).
+- Filament hides navigation groups that have no visible items, so a group with a `groupUrl` still needs at least one visible item.

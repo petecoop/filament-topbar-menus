@@ -9,8 +9,9 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 
 /**
- * Places sorted groups among the ungrouped navigation items. Filament renders ungrouped items as
- * one group ahead of every other group, so the ungrouped items are split around the sorted groups.
+ * Places sorted groups among the ungrouped navigation items, or ahead of unsorted groups when
+ * there are no ungrouped items. Filament renders ungrouped items as one group ahead of every other
+ * group, so the ungrouped items are split around the sorted groups.
  */
 final class NavigationArranger
 {
@@ -21,20 +22,22 @@ final class NavigationArranger
      */
     public static function arrange(array $navigation, Closure $sortFor): array
     {
-        $ungroupedIndex = self::ungroupedIndex($navigation);
         $sortedGroups = array_filter(
             $navigation,
             static fn (NavigationGroup $group): bool => $sortFor($group) !== null,
         );
 
-        if ($ungroupedIndex === null || $sortedGroups === []) {
+        if ($sortedGroups === []) {
             return $navigation;
         }
 
+        $ungroupedIndex = self::ungroupedIndex($navigation);
         $entries = [];
 
-        foreach ($navigation[$ungroupedIndex]->getItems() as $item) {
-            $entries[] = ['sort' => $item->getSort(), 'entry' => $item];
+        if ($ungroupedIndex !== null) {
+            foreach ($navigation[$ungroupedIndex]->getItems() as $item) {
+                $entries[] = ['sort' => $item->getSort(), 'entry' => $item];
+            }
         }
 
         foreach ($sortedGroups as $group) {

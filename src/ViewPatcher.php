@@ -17,6 +17,8 @@ class ViewPatcher
 
     private const string SIDEBAR_MARKER = 'fi-sidebar-nav-groups';
 
+    private const string SIDEBAR_GROUP_LABEL_MARKER = 'fi-sidebar-group-label';
+
     private const string NAVIGATION_STATEMENT = '$navigation = filament()->getNavigation();';
 
     private const string TOPBAR_GROUP_DROPDOWN_PATTERN = '/(@if\s*\(\$groupLabel\)\s*)(<x-filament::dropdown\b.*?<\/x-filament::dropdown>)/s';
@@ -27,7 +29,10 @@ class ViewPatcher
 
     public static function patch(string $template): string
     {
-        if (preg_match(self::SIDEBAR_GROUP_LABEL_PATTERN, $template) === 1) {
+        if (
+            str_contains($template, self::SIDEBAR_GROUP_LABEL_MARKER)
+            && preg_match(self::SIDEBAR_GROUP_LABEL_PATTERN, $template) === 1
+        ) {
             return self::patchSidebarGroup($template);
         }
 
@@ -83,7 +88,9 @@ class ViewPatcher
             .PHP_EOL
             .'if (\\'
             .SidebarGroupLink::class
-            .'::url($groupLabel) !== null) { $isGroupCollapsible = false; }',
+            .'::url($groupLabel) !== null) { $isGroupCollapsible = false; $isGroupActive = $isGroupActive || \\'
+            .SidebarGroupLink::class
+            .'::isActive($groupLabel); }',
         );
     }
 
@@ -101,7 +108,11 @@ class ViewPatcher
                     .SidebarGroupLink::class
                     .'::url($label)) !== null))'
                     .PHP_EOL
-                    .'<a {{ \\Filament\\Support\\generate_href_html($hoverMenuGroupUrl) }} class="fi-hover-menus-sidebar-link">{{ $label }}</a>'
+                    .'<a {{ \\Filament\\Support\\generate_href_html($hoverMenuGroupUrl, \\'
+                    .SidebarGroupLink::class
+                    .'::shouldOpenInNewTab($label)) }} @if (\\'
+                    .SidebarGroupLink::class
+                    .'::isActive($label)) aria-current="page" @endif x-init="if ($store.sidebar?.groupIsCollapsed?.(label)) { $store.sidebar.toggleCollapsedGroup(label) }" class="fi-hover-menus-sidebar-link">{{ $label }}</a>'
                     .PHP_EOL
                     .'@else'
                     .PHP_EOL

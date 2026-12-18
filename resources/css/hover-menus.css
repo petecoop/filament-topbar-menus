@@ -1,3 +1,8 @@
+/* Section headers inside hover menu dropdown lists. */
+.fi-hover-menus-section-header {
+    padding: 0.5rem 0.5rem 0.25rem;
+}
+
 /* A sidebar group heading linked to its group URL hovers like Filament's sidebar items, and the link covers the whole heading. */
 .fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link) {
     position: relative;
@@ -6,13 +11,25 @@
 }
 
 .fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link):hover,
-.fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link:focus-visible) {
+.fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link:focus-visible),
+.fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link[aria-current='page']) {
     background-color: var(--gray-100);
 }
 
 .dark .fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link):hover,
-.dark .fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link:focus-visible) {
+.dark .fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link:focus-visible),
+.dark .fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link[aria-current='page']) {
     background-color: rgb(255 255 255 / 0.05);
+}
+
+.fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link[aria-current='page']) > .fi-icon,
+.fi-hover-menus-sidebar-link[aria-current='page'] {
+    color: var(--primary-700);
+}
+
+.dark .fi-sidebar-group-btn:has(> .fi-sidebar-group-label > .fi-hover-menus-sidebar-link[aria-current='page']) > .fi-icon,
+.dark .fi-hover-menus-sidebar-link[aria-current='page'] {
+    color: var(--primary-400);
 }
 
 .fi-hover-menus-sidebar-link {

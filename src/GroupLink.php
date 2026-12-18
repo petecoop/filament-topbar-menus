@@ -17,13 +17,15 @@ use function Filament\Support\original_request;
 final readonly class GroupLink
 {
     /**
-     * @param  string|Closure(): string  $url
+     * @param  string|Closure(): ?string  $url
      * @param  (Closure(): bool)|null  $activeWhen
+     * @param  bool|Closure(): bool  $openInNewTab
      */
     public function __construct(
         private string|Closure $url,
         private ?Closure $activeWhen = null,
         public ?int $sort = null,
+        private bool|Closure $openInNewTab = false,
     ) {}
 
     /**
@@ -39,9 +41,16 @@ final readonly class GroupLink
         };
     }
 
-    public function url(): string
+    public function url(): ?string
     {
-        return (string) value($this->url);
+        $url = value($this->url);
+
+        return is_string($url) && filled($url) ? $url : null;
+    }
+
+    public function shouldOpenInNewTab(): bool
+    {
+        return (bool) value($this->openInNewTab);
     }
 
     /**
@@ -53,7 +62,19 @@ final readonly class GroupLink
             return (bool) value($this->activeWhen);
         }
 
-        $linkPath = '/'.trim((string) parse_url($this->url(), PHP_URL_PATH), characters: '/');
+        $url = $this->url();
+
+        if ($url === null) {
+            return false;
+        }
+
+        $linkHost = parse_url($url, PHP_URL_HOST);
+
+        if (is_string($linkHost) && strcasecmp($linkHost, original_request()->getHost()) !== 0) {
+            return false;
+        }
+
+        $linkPath = '/'.trim((string) parse_url($url, PHP_URL_PATH), characters: '/');
         $currentPath = '/'.trim(original_request()->getPathInfo(), characters: '/');
 
         if ($linkPath === '/') {

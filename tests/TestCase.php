@@ -13,6 +13,8 @@ use Petecoop\FilamentHoverMenus\Tests\Fixtures\TestPanelProvider;
 
 abstract class TestCase extends Orchestra
 {
+    private static bool $viewsCleared = false;
+
     protected function getPackageProviders($app): array
     {
         return [
@@ -44,6 +46,11 @@ abstract class TestCase extends Orchestra
     protected function setUp(): void
     {
         parent::setUp();
+
+        if (! self::$viewsCleared) {
+            $this->artisan('view:clear');
+            self::$viewsCleared = true;
+        }
 
         $this->usePanel('testing');
     }

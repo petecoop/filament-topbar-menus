@@ -6,22 +6,29 @@
     use Filament\Support\Icons\Heroicon;
     use Filament\Support\View\ComponentAttributeBag;
     use Filament\View\PanelsIconAlias;
+    use Illuminate\Support\Str;
     use Petecoop\FilamentHoverMenus\HoverMenuSection;
     use Petecoop\FilamentHoverMenus\HoverMenusPlugin;
 
     $plugin = HoverMenusPlugin::current();
-    $groupUrl = $plugin->getGroupUrl($group);
-    $isGroupActive = $plugin->isGroupActive($group);
+    $groupLink = $plugin?->getGroupLink($group);
+    $groupUrl = $groupLink?->url();
+    $shouldOpenGroupUrlInNewTab = $groupLink?->shouldOpenInNewTab() ?? false;
+    $isGroupActive = $group->isActive() || ($groupLink?->isActive() ?? false);
     $groupIcon = $group->getIcon();
+    $groupLabel = (string) $group->getLabel();
+    $menuId = 'fi-hover-menu-'.Str::slug($groupLabel).'-'.substr(md5($groupLabel), 0, 8);
 
     $lists = HoverMenuSection::lists($group->getItems());
 @endphp
 
-{{-- Without a fine pointer, such as on a tablet, a tap opens the menu and its first item links to the group URL. --}}
+{{-- Without a fine pointer (or on touch taps), tapping opens the menu and its first item links to the group URL. --}}
 <div
     x-data="{
+        menuId: Symbol(),
         hoverCloseTimeout: null,
         hasFinePointer: window.matchMedia('(pointer: fine)').matches,
+        lastPointerType: null,
         pointerQuery: null,
         pointerListener: null,
         init() {
@@ -30,20 +37,36 @@
             this.pointerQuery.addEventListener('change', this.pointerListener);
         },
         destroy() {
+            clearTimeout(this.hoverCloseTimeout);
             this.pointerQuery?.removeEventListener('change', this.pointerListener);
+        },
+        usesTouchInteraction() {
+            return !this.hasFinePointer || this.lastPointerType === 'touch';
         },
     }"
 >
     <div
         x-data="filamentDropdown({ isMenu: true })"
-        x-on:mouseenter="
-            if (hasFinePointer) {
+        x-on:filament-hover-menus-opened.window="
+            if ($event.detail.menuId !== menuId) {
                 clearTimeout(hoverCloseTimeout);
-                open($event);
+                close();
+            }
+        "
+        x-on:pointerenter="
+            if ($event.pointerType === 'mouse') {
+                lastPointerType = 'mouse';
+            }
+        "
+        x-on:mouseenter="
+            if (!usesTouchInteraction()) {
+                clearTimeout(hoverCloseTimeout);
+                $dispatch('filament-hover-menus-opened', { menuId });
+                open('isMenu' in $data ? $event : $refs.trigger);
             }
         "
         x-on:mouseleave="
-            if (hasFinePointer) {
+            if (!usesTouchInteraction()) {
                 hoverCloseTimeout = setTimeout(() => close(), 150);
             }
         "
@@ -52,22 +75,42 @@
         )->class(['fi-dropdown']) }}
     >
         <div class="fi-dropdown-trigger">
-            {{-- Enter follows the link instead of toggling the menu; the arrow keys still open it. Without a fine pointer, a tap toggles the menu: the events stop here so the link, and wire:navigate, never see them. --}}
+            {{-- Enter follows the link instead of toggling the menu; ArrowDown opens the menu (natively in Filament 5.12.7+ or via the fallback below on earlier 5.x releases). On touch devices or touch taps, tapping toggles the menu and stops the events here so the link and wire:navigate never see them. --}}
             <div
                 x-on:keydown.enter.stop
-                x-on:mousedown.capture="hasFinePointer || $event.stopPropagation()"
-                x-on:mouseup.capture="hasFinePointer || $event.stopPropagation()"
+                x-on:keydown.arrow-down="
+                    if (!('isMenu' in $data)) {
+                        $event.preventDefault();
+                        $dispatch('filament-hover-menus-opened', { menuId });
+                        open($refs.trigger);
+                        $nextTick(() => {
+                            Array.from(
+                                $refs.panel?.querySelectorAll('.fi-dropdown-list-item') ?? [],
+                            )
+                                .find((item) => item.offsetParent !== null)
+                                ?.focus();
+                        });
+                    }
+                "
+                x-on:pointerdown.capture="lastPointerType = $event.pointerType"
+                x-on:mousedown.capture="usesTouchInteraction() && $event.stopPropagation()"
+                x-on:mouseup.capture="usesTouchInteraction() && $event.stopPropagation()"
                 x-on:click.capture="
-                    if (!hasFinePointer) {
+                    if (usesTouchInteraction()) {
                         $event.preventDefault();
                         $event.stopPropagation();
-                        toggle($event);
+                        $dispatch('filament-hover-menus-opened', { menuId });
+                        toggle('isMenu' in $data ? $event : $refs.trigger);
                     }
                 "
             >
                 <li @class(['fi-topbar-item', 'fi-active' => $isGroupActive])>
                     <a
-                        {{ \Filament\Support\generate_href_html($groupUrl) }}
+                        x-ref="trigger"
+                        {{ \Filament\Support\generate_href_html(
+                            $groupUrl,
+                            $shouldOpenGroupUrlInNewTab,
+                        ) }}
                         @if ($isGroupActive)
                         aria-current="page"
                         @endif
@@ -100,17 +143,18 @@
 
         <div
             x-cloak
-            x-float.placement.bottom-start.flip.offset="{ offset: 4 }"
+            x-float.placement.bottom-start.flip.shift.offset="{ offset: 4, shift: { padding: 8 } }"
             x-ref="panel"
             x-transition:enter-start="fi-opacity-0"
             x-transition:leave-end="fi-opacity-0"
             role="menu"
             class="fi-dropdown-panel"
         >
-            <x-filament::dropdown.list x-show="!hasFinePointer">
+            <x-filament::dropdown.list x-show="usesTouchInteraction()">
                 <x-filament::dropdown.list.item
                     :color="$isGroupActive ? 'primary' : 'gray'"
                     :href="$groupUrl"
+                    :target="$shouldOpenGroupUrlInNewTab ? '_blank' : null"
                     tag="a"
                     :aria-current="$isGroupActive ? 'page' : null"
                 >
@@ -118,10 +162,19 @@
                 </x-filament::dropdown.list.item>
             </x-filament::dropdown.list>
 
-            @foreach ($lists as $list)
-                <x-filament::dropdown.list>
+            @foreach ($lists as $listIndex => $list)
+                @php
+                    $sectionHeadingId = filled($list['title'])
+                        ? "{$menuId}-section-{$listIndex}"
+                        : null;
+                @endphp
+
+                <x-filament::dropdown.list :aria-labelledby="$sectionHeadingId">
                     @if (filled($list['title']))
-                        <x-filament::dropdown.header style="padding: 0.5rem 0.5rem 0.25rem">
+                        <x-filament::dropdown.header
+                            :id="$sectionHeadingId"
+                            class="fi-hover-menus-section-header"
+                        >
                             {{ $list['title'] }}
                         </x-filament::dropdown.header>
                     @endif
@@ -145,7 +198,10 @@
                             :target="$item->shouldOpenUrlInNewTab() ? '_blank' : null"
                             :aria-current="$isItemActive ? 'page' : null"
                             :attributes="\Filament\Support\prepare_inherited_attributes(
-                                $item->getExtraAttributeBag(),
+                                $item->getExtraAttributeBag()->except([
+                                    HoverMenuSection::ATTRIBUTE,
+                                    HoverMenuSection::DIVIDER_ATTRIBUTE,
+                                ]),
                             )"
                         >
                             {{ $item->getLabel() }}
