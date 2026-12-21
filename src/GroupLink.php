@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Petecoop\FilamentHoverMenus;
+namespace Petecoop\FilamentTopbarMenus;
 
 use Closure;
 use Filament\Support\Contracts\HasLabel;

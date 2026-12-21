@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Petecoop\FilamentHoverMenus;
+namespace Petecoop\FilamentTopbarMenus;
 
 use Closure;
 use Filament\Contracts\Plugin;
@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\HtmlString;
 use UnitEnum;
 
-class HoverMenusPlugin implements Plugin
+class TopbarMenusPlugin implements Plugin
 {
-    public const string ID = 'filament-hover-menus';
+    public const string ID = 'filament-topbar-menus';
 
     /** @var array<string, GroupLink> */
     protected array $groupLinks = [];
@@ -41,7 +41,7 @@ class HoverMenusPlugin implements Plugin
         $panel->renderHook(
             PanelsRenderHook::STYLES_AFTER,
             static function (): HtmlString {
-                self::$styles ??= (string) file_get_contents(__DIR__.'/../resources/css/hover-menus.css');
+                self::$styles ??= (string) file_get_contents(__DIR__.'/../resources/css/topbar-menus.css');
                 $nonce = Vite::cspNonce();
                 $nonceAttribute = filled($nonce) ? ' nonce="'.e($nonce).'"' : '';
 

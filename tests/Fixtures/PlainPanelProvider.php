@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Petecoop\FilamentHoverMenus\Tests\Fixtures;
+namespace Petecoop\FilamentTopbarMenus\Tests\Fixtures;
 
 use Filament\Panel;
 use Filament\PanelProvider;

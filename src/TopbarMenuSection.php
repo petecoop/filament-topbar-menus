@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Petecoop\FilamentHoverMenus;
+namespace Petecoop\FilamentTopbarMenus;
 
 use Closure;
 use Filament\Navigation\NavigationItem;
@@ -10,15 +10,15 @@ use Filament\Support\Contracts\HasLabel;
 use UnitEnum;
 
 /**
- * Sections and dividers split a group's hover menu into separate dropdown lists. Filament copies
+ * Sections and dividers split a group's topbar menu into separate dropdown lists. Filament copies
  * navigation items before rendering them, so metadata is kept in extra attributes, which survive
  * the copy. Filament outputs extra attribute values unescaped, so section titles are stored escaped.
  */
-final class HoverMenuSection
+final class TopbarMenuSection
 {
-    public const string ATTRIBUTE = 'data-hover-menu-section';
+    public const string ATTRIBUTE = 'data-topbar-menu-section';
 
-    public const string DIVIDER_ATTRIBUTE = 'data-hover-menu-divider';
+    public const string DIVIDER_ATTRIBUTE = 'data-topbar-menu-divider';
 
     /**
      * @param  string|UnitEnum|Closure(): (string|UnitEnum|null)|null  $section

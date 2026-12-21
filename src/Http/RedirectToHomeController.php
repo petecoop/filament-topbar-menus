@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Petecoop\FilamentHoverMenus\Http;
+namespace Petecoop\FilamentTopbarMenus\Http;
 
 use Filament\Http\Controllers\RedirectToHomeController as FilamentRedirectToHomeController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
-use Petecoop\FilamentHoverMenus\HoverMenusPlugin;
+use Petecoop\FilamentTopbarMenus\TopbarMenusPlugin;
 
 /**
  * Sends the panel home to the first group in the topbar when a group link comes first, instead of
@@ -28,7 +28,7 @@ final class RedirectToHomeController extends FilamentRedirectToHomeController
      */
     private static function groupHomeUrl(): ?string
     {
-        $plugin = HoverMenusPlugin::current();
+        $plugin = TopbarMenusPlugin::current();
         $panel = filament()->getCurrentOrDefaultPanel();
 
         if ($plugin === null || $panel === null || $panel->hasTenancy()) {

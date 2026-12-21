@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Petecoop\FilamentHoverMenus\Tests\Fixtures;
+namespace Petecoop\FilamentTopbarMenus\Tests\Fixtures;
 
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
@@ -26,12 +26,12 @@ class NavigationFixture
                     ->group('Quotes')
                     ->url('/product-search')
                     ->sort(20)
-                    ->hoverMenuSection('Tools'),
+                    ->topbarMenuSection('Tools'),
                 NavigationItem::make('Price list')
                     ->group('Quotes')
                     ->url('/price-list')
                     ->sort(21)
-                    ->hoverMenuSection('Tools'),
+                    ->topbarMenuSection('Tools'),
                 NavigationItem::make('Hidden quote item')->group('Quotes')->url('/quotes/hidden')->hidden(),
                 NavigationItem::make('Customer list')->group(CustomerGroup::Customers)->url('/customer-list'),
                 NavigationItem::make('Users')->group('Settings')->url('/settings/users'),

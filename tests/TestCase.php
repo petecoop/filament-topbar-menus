@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Petecoop\FilamentHoverMenus\Tests;
+namespace Petecoop\FilamentTopbarMenus\Tests;
 
 use Filament\Facades\Filament;
 use Orchestra\Testbench\TestCase as Orchestra;
-use Petecoop\FilamentHoverMenus\HoverMenusServiceProvider;
-use Petecoop\FilamentHoverMenus\Tests\Fixtures\GroupFirstPanelProvider;
-use Petecoop\FilamentHoverMenus\Tests\Fixtures\PlainPanelProvider;
-use Petecoop\FilamentHoverMenus\Tests\Fixtures\TestPanelProvider;
+use Petecoop\FilamentTopbarMenus\Tests\Fixtures\GroupFirstPanelProvider;
+use Petecoop\FilamentTopbarMenus\Tests\Fixtures\PlainPanelProvider;
+use Petecoop\FilamentTopbarMenus\Tests\Fixtures\TestPanelProvider;
+use Petecoop\FilamentTopbarMenus\TopbarMenusServiceProvider;
 
 abstract class TestCase extends Orchestra
 {
@@ -31,7 +31,7 @@ abstract class TestCase extends Orchestra
             \Filament\Tables\TablesServiceProvider::class,
             \Filament\Widgets\WidgetsServiceProvider::class,
             \Filament\FilamentServiceProvider::class,
-            HoverMenusServiceProvider::class,
+            TopbarMenusServiceProvider::class,
             TestPanelProvider::class,
             PlainPanelProvider::class,
             GroupFirstPanelProvider::class,

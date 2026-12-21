@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Petecoop\FilamentHoverMenus;
+namespace Petecoop\FilamentTopbarMenus;
 
 /**
  * Patches Filament's topbar and sidebar views as they compile. Both pass the navigation through
@@ -47,7 +47,7 @@ class ViewPatcher
             $template,
             self::NAVIGATION_STATEMENT,
             '$navigation = \\'
-            .HoverMenusPlugin::class
+            .TopbarMenusPlugin::class
             .'::current()?->arrangeNavigation(filament()->getNavigation()) ?? filament()->getNavigation();',
         );
 
@@ -62,10 +62,10 @@ class ViewPatcher
                 callback: static fn (array $matches): string => (
                     $matches[1]
                     .'@if (\\'
-                    .HoverMenusPlugin::class
+                    .TopbarMenusPlugin::class
                     .'::current()?->getGroupUrl($group) !== null)'
                     .PHP_EOL
-                    .'<x-filament-hover-menus::topbar-group :group="$group" />'
+                    .'<x-filament-topbar-menus::topbar-group :group="$group" />'
                     .PHP_EOL
                     .'@else'
                     .PHP_EOL
@@ -104,15 +104,15 @@ class ViewPatcher
                 pattern: self::SIDEBAR_GROUP_LABEL_PATTERN,
                 callback: static fn (array $matches): string => (
                     $matches[1]
-                    .'@if ((! $subNavigation) && (($hoverMenuGroupUrl = \\'
+                    .'@if ((! $subNavigation) && (($topbarMenuGroupUrl = \\'
                     .SidebarGroupLink::class
                     .'::url($label)) !== null))'
                     .PHP_EOL
-                    .'<a {{ \\Filament\\Support\\generate_href_html($hoverMenuGroupUrl, \\'
+                    .'<a {{ \\Filament\\Support\\generate_href_html($topbarMenuGroupUrl, \\'
                     .SidebarGroupLink::class
                     .'::shouldOpenInNewTab($label)) }} @if (\\'
                     .SidebarGroupLink::class
-                    .'::isActive($label)) aria-current="page" @endif x-init="if ($store.sidebar?.groupIsCollapsed?.(label)) { $store.sidebar.toggleCollapsedGroup(label) }" class="fi-hover-menus-sidebar-link">{{ $label }}</a>'
+                    .'::isActive($label)) aria-current="page" @endif x-init="if ($store.sidebar?.groupIsCollapsed?.(label)) { $store.sidebar.toggleCollapsedGroup(label) }" class="fi-topbar-menus-sidebar-link">{{ $label }}</a>'
                     .PHP_EOL
                     .'@else'
                     .PHP_EOL

@@ -7,19 +7,19 @@
     use Filament\Support\View\ComponentAttributeBag;
     use Filament\View\PanelsIconAlias;
     use Illuminate\Support\Str;
-    use Petecoop\FilamentHoverMenus\HoverMenuSection;
-    use Petecoop\FilamentHoverMenus\HoverMenusPlugin;
+    use Petecoop\FilamentTopbarMenus\TopbarMenuSection;
+    use Petecoop\FilamentTopbarMenus\TopbarMenusPlugin;
 
-    $plugin = HoverMenusPlugin::current();
+    $plugin = TopbarMenusPlugin::current();
     $groupLink = $plugin?->getGroupLink($group);
     $groupUrl = $groupLink?->url();
     $shouldOpenGroupUrlInNewTab = $groupLink?->shouldOpenInNewTab() ?? false;
     $isGroupActive = $group->isActive() || ($groupLink?->isActive() ?? false);
     $groupIcon = $group->getIcon();
     $groupLabel = (string) $group->getLabel();
-    $menuId = 'fi-hover-menu-'.Str::slug($groupLabel).'-'.substr(md5($groupLabel), 0, 8);
+    $menuId = 'fi-topbar-menu-'.Str::slug($groupLabel).'-'.substr(md5($groupLabel), 0, 8);
 
-    $lists = HoverMenuSection::lists($group->getItems());
+    $lists = TopbarMenuSection::lists($group->getItems());
 @endphp
 
 {{-- Without a fine pointer (or on touch taps), tapping opens the menu and its first item links to the group URL. --}}
@@ -47,7 +47,7 @@
 >
     <div
         x-data="filamentDropdown({ isMenu: true })"
-        x-on:filament-hover-menus-opened.window="
+        x-on:filament-topbar-menus-opened.window="
             if ($event.detail.menuId !== menuId) {
                 clearTimeout(hoverCloseTimeout);
                 close();
@@ -61,7 +61,7 @@
         x-on:mouseenter="
             if (!usesTouchInteraction()) {
                 clearTimeout(hoverCloseTimeout);
-                $dispatch('filament-hover-menus-opened', { menuId });
+                $dispatch('filament-topbar-menus-opened', { menuId });
                 open('isMenu' in $data ? $event : $refs.trigger);
             }
         "
@@ -81,7 +81,7 @@
                 x-on:keydown.arrow-down="
                     if (!('isMenu' in $data)) {
                         $event.preventDefault();
-                        $dispatch('filament-hover-menus-opened', { menuId });
+                        $dispatch('filament-topbar-menus-opened', { menuId });
                         open($refs.trigger);
                         $nextTick(() => {
                             Array.from(
@@ -99,7 +99,7 @@
                     if (usesTouchInteraction()) {
                         $event.preventDefault();
                         $event.stopPropagation();
-                        $dispatch('filament-hover-menus-opened', { menuId });
+                        $dispatch('filament-topbar-menus-opened', { menuId });
                         toggle('isMenu' in $data ? $event : $refs.trigger);
                     }
                 "
@@ -173,7 +173,7 @@
                     @if (filled($list['title']))
                         <x-filament::dropdown.header
                             :id="$sectionHeadingId"
-                            class="fi-hover-menus-section-header"
+                            class="fi-topbar-menus-section-header"
                         >
                             {{ $list['title'] }}
                         </x-filament::dropdown.header>
@@ -199,8 +199,8 @@
                             :aria-current="$isItemActive ? 'page' : null"
                             :attributes="\Filament\Support\prepare_inherited_attributes(
                                 $item->getExtraAttributeBag()->except([
-                                    HoverMenuSection::ATTRIBUTE,
-                                    HoverMenuSection::DIVIDER_ATTRIBUTE,
+                                    TopbarMenuSection::ATTRIBUTE,
+                                    TopbarMenuSection::DIVIDER_ATTRIBUTE,
                                 ]),
                             )"
                         >

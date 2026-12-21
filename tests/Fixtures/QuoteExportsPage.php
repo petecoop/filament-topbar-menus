@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Petecoop\FilamentHoverMenus\Tests\Fixtures;
+namespace Petecoop\FilamentTopbarMenus\Tests\Fixtures;
 
 use Filament\Pages\Page;
-use Petecoop\FilamentHoverMenus\Concerns\InHoverMenuSection;
+use Petecoop\FilamentTopbarMenus\Concerns\InTopbarMenuSection;
 use UnitEnum;
 
 class QuoteExportsPage extends Page
 {
-    use InHoverMenuSection;
+    use InTopbarMenuSection;
 
     protected static string|UnitEnum|null $navigationGroup = 'Quotes';
 
     protected static ?int $navigationSort = 30;
 
-    protected static ?string $hoverMenuSection = 'Reports & exports';
+    protected static string|UnitEnum|null $topbarMenuSection = 'Reports & exports';
 }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Petecoop\FilamentHoverMenus;
+namespace Petecoop\FilamentTopbarMenus;
 
 use Illuminate\Contracts\Support\Htmlable;
 
@@ -18,7 +18,7 @@ final class SidebarGroupLink
             return null;
         }
 
-        return HoverMenusPlugin::current()?->getGroupLink($label)?->url();
+        return TopbarMenusPlugin::current()?->getGroupLink($label)?->url();
     }
 
     public static function isActive(string|Htmlable|null $label): bool
@@ -27,7 +27,7 @@ final class SidebarGroupLink
             return false;
         }
 
-        return HoverMenusPlugin::current()?->getGroupLink($label)?->isActive() ?? false;
+        return TopbarMenusPlugin::current()?->getGroupLink($label)?->isActive() ?? false;
     }
 
     public static function shouldOpenInNewTab(string|Htmlable|null $label): bool
@@ -36,6 +36,6 @@ final class SidebarGroupLink
             return false;
         }
 
-        return HoverMenusPlugin::current()?->getGroupLink($label)?->shouldOpenInNewTab() ?? false;
+        return TopbarMenusPlugin::current()?->getGroupLink($label)?->shouldOpenInNewTab() ?? false;
     }
 }

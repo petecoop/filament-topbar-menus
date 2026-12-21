@@ -1,19 +1,19 @@
-# Filament Hover Menus
+# Filament Topbar Menus
 
-Turn Filament top navigation groups into links that show their items on hover.
+Turn Filament top navigation groups into clickable links with richer hover dropdown menus, titled sections, and dividers.
 
 With top navigation, a navigation group is a button that opens its items in a dropdown on click. This plugin lets you give a group a URL: clicking the group follows the link, and hovering shows its items, keeping the group's down arrow.
 
 ## Installation
 
 ```bash
-composer require petecoop/filament-hover-menus
+composer require petecoop/filament-topbar-menus
 ```
 
 Add the plugin to a panel that uses top navigation and give groups a URL:
 
 ```php
-use Petecoop\FilamentHoverMenus\HoverMenusPlugin;
+use Petecoop\FilamentTopbarMenus\TopbarMenusPlugin;
 
 public function panel(Panel $panel): Panel
 {
@@ -21,7 +21,7 @@ public function panel(Panel $panel): Panel
         // ...
         ->topNavigation()
         ->plugin(
-            HoverMenusPlugin::make()
+            TopbarMenusPlugin::make()
                 ->groupUrl('Users', fn (): string => UserResource::getUrl()),
         );
 }
@@ -79,43 +79,43 @@ public static function shouldRegisterNavigation(): bool
 
 ### Sections and dividers
 
-Split a group's menu into sections, each with a title and a divider above it. Items without a section come first, untitled. `hoverMenuSection()` accepts a string, an enum, or a closure.
+Split a group's menu into sections, each with a title and a divider above it. Items without a section come first, untitled. `topbarMenuSection()` accepts a string, an enum, or a closure.
 
 ```php
 NavigationItem::make('Product search')
     ->group('Quotes')
-    ->hoverMenuSection('Tools');
+    ->topbarMenuSection('Tools');
 ```
 
-To add an untitled divider above an item without starting a titled section, call `hoverMenuDivider()`:
+To add an untitled divider above an item without starting a titled section, call `topbarMenuDivider()`:
 
 ```php
 NavigationItem::make('Archived quotes')
     ->group('Quotes')
-    ->hoverMenuDivider();
+    ->topbarMenuDivider();
 ```
 
-Resources and pages use the `InHoverMenuSection` trait with `$hoverMenuSection` and/or `$hoverMenuDivider`:
+Resources and pages use the `InTopbarMenuSection` trait with `$topbarMenuSection` and/or `$topbarMenuDivider`:
 
 ```php
-use Petecoop\FilamentHoverMenus\Concerns\InHoverMenuSection;
+use Petecoop\FilamentTopbarMenus\Concerns\InTopbarMenuSection;
 
 class PriceList extends Page
 {
-    use InHoverMenuSection;
+    use InTopbarMenuSection;
 
     protected static string|UnitEnum|null $navigationGroup = 'Quotes';
 
-    protected static string|UnitEnum|null $hoverMenuSection = 'Tools';
+    protected static string|UnitEnum|null $topbarMenuSection = 'Tools';
 
     // Optional: add a divider above this item without starting a new titled section
-    protected static bool $hoverMenuDivider = false;
+    protected static bool $topbarMenuDivider = false;
 }
 ```
 
 Sections and dividers follow the items' navigation sort, so give items in the same section adjacent sorts. A section starts a new list whenever it changes, a divider starts a new list above that item, and an item with child items gets a list of its own, as in Filament's group dropdowns. The sidebar ignores sections and dividers.
 
-`hoverMenuSection()` and `hoverMenuDivider()` are macros, so static analysis such as PHPStan may report them as unknown methods. You can call `HoverMenuSection::apply($item, 'Tools')` and `HoverMenuSection::divider($item)` directly instead. Both store metadata in the item's extra attributes (stripped when rendering topbar menu links), so if you call `->extraAttributes(...)` afterward, pass `merge: true` to preserve them.
+`topbarMenuSection()` and `topbarMenuDivider()` are macros, so static analysis such as PHPStan may report them as unknown methods. You can call `TopbarMenuSection::apply($item, 'Tools')` and `TopbarMenuSection::divider($item)` directly instead. Both store metadata in the item's extra attributes (stripped when rendering topbar menu links), so if you call `->extraAttributes(...)` afterward, pass `merge: true` to preserve them.
 
 ### Sidebar
 
@@ -126,7 +126,7 @@ On small screens, top navigation uses Filament's sidebar. There, a group with a 
 A group is active when one of its items is active, or when the current URL is on the same host and at the group URL or beneath it (`/users` and `/users/5`, but not `/users-archive`). Pass `activeWhen` to decide yourself (useful if a group points to the panel root URL):
 
 ```php
-HoverMenusPlugin::make()
+TopbarMenusPlugin::make()
     ->groupUrl(
         'Users',
         fn (): string => UserResource::getUrl(),
@@ -139,7 +139,7 @@ HoverMenusPlugin::make()
 Filament places every group after the ungrouped items. Pass `sort` to place the group among the ungrouped items by their navigation sort instead (or ahead of unsorted groups when there are no ungrouped items). An item with the same sort comes first.
 
 ```php
-HoverMenusPlugin::make()
+TopbarMenusPlugin::make()
     ->groupUrl('Users', fn (): string => UserResource::getUrl(), sort: -100);
 ```
 

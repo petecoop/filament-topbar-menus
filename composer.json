@@ -1,18 +1,20 @@
 {
-  "name": "petecoop/filament-hover-menus",
-  "description": "Hover menus for Filament top navigation items that keep their own link.",
+  "name": "petecoop/filament-topbar-menus",
+  "description": "Richer Filament topbar navigation menus with clickable group links, hover dropdowns, sections, and dividers.",
   "type": "library",
   "license": "MIT",
-  "homepage": "https://github.com/petecoop/filament-hover-menus",
+  "homepage": "https://github.com/petecoop/filament-topbar-menus",
   "support": {
-    "issues": "https://github.com/petecoop/filament-hover-menus/issues",
-    "source": "https://github.com/petecoop/filament-hover-menus"
+    "issues": "https://github.com/petecoop/filament-topbar-menus/issues",
+    "source": "https://github.com/petecoop/filament-topbar-menus"
   },
   "keywords": [
     "filament",
     "laravel",
     "navigation",
-    "topbar"
+    "topbar",
+    "hover",
+    "dropdown"
   ],
   "authors": [
     {
@@ -32,18 +34,18 @@
   },
   "autoload": {
     "psr-4": {
-      "Petecoop\\FilamentHoverMenus\\": "src/"
+      "Petecoop\\FilamentTopbarMenus\\": "src/"
     }
   },
   "autoload-dev": {
     "psr-4": {
-      "Petecoop\\FilamentHoverMenus\\Tests\\": "tests/"
+      "Petecoop\\FilamentTopbarMenus\\Tests\\": "tests/"
     }
   },
   "extra": {
     "laravel": {
       "providers": [
-        "Petecoop\\FilamentHoverMenus\\HoverMenusServiceProvider"
+        "Petecoop\\FilamentTopbarMenus\\TopbarMenusServiceProvider"
       ]
     }
   },
