@@ -23,10 +23,6 @@ jobs:
         php: ['8.3', '8.4']
         laravel: ['12.*', '13.*']
         stability: ['prefer-lowest', 'prefer-stable']
-        include:
-          - php: '8.3'
-            laravel: '11.*'
-            stability: 'prefer-stable'
 
     steps:
       - name: Checkout
